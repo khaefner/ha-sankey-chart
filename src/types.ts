@@ -67,6 +67,7 @@ export interface SankeyChartConfig extends LovelaceCardConfig {
   time_period_from?: string;
   time_period_to?: string;
   ignore_missing_entities?: boolean;
+  show_slider?: boolean;
 }
 
 export interface Node {
@@ -185,6 +186,7 @@ export interface Config extends SankeyChartConfig {
   nodes: Node[];
   links: Link[];
   sections: Section[]; // calculated from nodes/links by depth
+  show_slider?: boolean;
 }
 
 export interface Connection {

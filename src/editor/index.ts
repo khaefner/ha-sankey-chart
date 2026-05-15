@@ -262,6 +262,7 @@ export class SankeyChartEditor extends LitElement implements LovelaceCardEditor 
           { name: 'show_icons', selector: { boolean: {} } },
           { name: 'show_states', selector: { boolean: {} } },
           { name: 'show_units', selector: { boolean: {} } },
+          { name: 'show_slider', selector: { boolean: {} } },
           {
             name: 'layout',
             selector: {
