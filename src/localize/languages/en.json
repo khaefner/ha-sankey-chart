@@ -29,6 +29,7 @@
       "show_icons": "Show icons",
       "show_states": "Show states",
       "show_units": "Show units",
+      "show_slider": "Show time slider",
       "energy_date_selection": "Sync with energy_date_selection component",
       "height": "Height",
       "wide": "Wide",

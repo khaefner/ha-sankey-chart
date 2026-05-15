@@ -5,6 +5,15 @@ exports[`SankeyChart matches a simple snapshot 1`] = `
       <sankey-chart-base></sankey-chart-base>
 
       
+            <div style="padding: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+              <span>12:00 AM</span>
+              <input type="range" style="flex-grow: 1" min="0" max="859" value="859">
+              <span>02:19 PM
+              </span>
+            </div>
+
+
+
     "
 `;
 

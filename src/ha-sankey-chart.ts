@@ -76,6 +76,8 @@ class SankeyChart extends SubscribeMixin(LitElement) {
   @state() private entityIds: string[] = [];
   @state() private error?: unknown;
   @state() private forceUpdateTs?: number;
+  @state() private _sliderValue?: number;
+  @state() private _sliderMax?: number;
 
   private async _fetchStats(range: Pick<EnergyData, 'start' | 'end'>): Promise<void> {
     if (!this.entityIds.length) return;
@@ -95,6 +97,52 @@ class SankeyChart extends SubscribeMixin(LitElement) {
       }
     });
     this.states = states;
+  }
+
+  private _getBounds(): { start: Date; end: Date } {
+    let start: Date;
+    let end: Date;
+    if (this.config.time_period_from) {
+      const bounds = calculateTimePeriod(this.config.time_period_from, this.config.time_period_to);
+      start = bounds.start;
+      end = bounds.end;
+    } else {
+      start = calculateTimePeriod('now/d').start;
+      end = new Date();
+    }
+    return { start, end };
+  }
+
+  private async _updateSliderData() {
+    const { start, end } = this._getBounds();
+    const totalMinutes = Math.floor((end.getTime() - start.getTime()) / 60000);
+    this._sliderMax = totalMinutes;
+
+    let targetEnd = end;
+    if (this._sliderValue !== undefined && this._sliderValue < totalMinutes) {
+      targetEnd = new Date(start.getTime() + this._sliderValue * 60000);
+    }
+
+    try {
+      await this._fetchStats({ start, end: targetEnd });
+    } catch (err: any) {
+      this.error = err;
+    }
+    this.forceUpdateTs = Date.now();
+  }
+
+  private _sliderTimeout?: number;
+  private _handleSliderChange(e: Event) {
+    const target = e.target as HTMLInputElement;
+    this._sliderValue = parseInt(target.value, 10);
+    // request update immediately so the slider moves, but delay the API call
+    this.requestUpdate();
+    if (this._sliderTimeout) {
+      window.clearTimeout(this._sliderTimeout);
+    }
+    this._sliderTimeout = window.setTimeout(() => {
+      this._updateSliderData();
+    }, 250);
   }
 
   public hassSubscribe() {
@@ -164,6 +212,18 @@ class SankeyChart extends SubscribeMixin(LitElement) {
             this.error = err;
           }
           this.forceUpdateTs = Date.now();
+        }
+      };
+      getTimePeriod();
+      const interval = setInterval(getTimePeriod, this.config.throttle || 1000);
+      return [() => clearInterval(interval)];
+    } else if (this.config.show_slider) {
+      const getTimePeriod = async () => {
+        if (isAutoconfig && !this.config.sections.length) {
+          await this.autoconfig();
+        }
+        if (this.config.show_slider) {
+          await this._updateSliderData();
         }
       };
       getTimePeriod();
@@ -600,7 +660,9 @@ class SankeyChart extends SubscribeMixin(LitElement) {
   protected render(): TemplateResult | void {
     if (this.error) {
       console.error(this.error);
-      return html`${until(renderError(String(this.error), this.config, this.hass))}`;
+      return html`${until(
+        renderError(String(this.error), this.config, this.hass).catch(() => html`<div>Error: ${String(this.error)}</div>`)
+      )}`;
     }
     const print_yaml = this.config.autoconfig?.print_yaml;
     return html`
@@ -611,6 +673,26 @@ class SankeyChart extends SubscribeMixin(LitElement) {
         .forceUpdateTs=${this.forceUpdateTs}
         .width=${this.clientWidth || this.offsetWidth || this.parentElement?.clientWidth || window.innerWidth}
       ></sankey-chart-base>
+
+      ${this.config.show_slider
+        ? html`
+            <div style="padding: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+              <span>${this._getBounds().start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <input
+                type="range"
+                style="flex-grow: 1"
+                min="0"
+                max=${this._sliderMax ?? 1440}
+                value=${this._sliderValue ?? this._sliderMax ?? 1440}
+                @input=${this._handleSliderChange}
+              />
+              <span>${this._sliderValue !== undefined && this._sliderValue < (this._sliderMax ?? 1440)
+                  ? new Date(this._getBounds().start.getTime() + this._sliderValue * 60000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : this._getBounds().end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </div>
+          `
+        : ''}
 
       ${print_yaml && this.config.sections.length
         ? html`<sankey-chart-print-config .hass=${this.hass} .config=${this.config}></sankey-chart-print-config>`

@@ -280,6 +280,7 @@ export function normalizeConfig(conf: SankeyChartConfig | V3Config, isMetric?: b
     gas_co2_intensity: isMetric ? default_co2_per_ft3 * FT3_PER_M3 : default_co2_per_ft3,
     ...config,
     min_state: config.min_state ? Math.abs(config.min_state) : 0,
+    show_slider: config.show_slider !== false,
     nodes,
     links,
     sections,
